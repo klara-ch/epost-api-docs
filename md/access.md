@@ -73,6 +73,6 @@ Private accounts are onboarded through the ePost mobile app and sign in with Swi
 
 1. Sign in at `app.epost.ch` with SwissID.
 
-2. In the same browser, open the account page at `login.epost.ch`, go to authentication and set a password.
+2. In the same browser, open the account page at [https://login.epost.ch/auth/realms/klara/account/](https://login.epost.ch/auth/realms/klara/account/) in a new tab, go to authentication and set a password.
 
 3. Authenticate against the API with that email and password.
