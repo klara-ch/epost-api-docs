@@ -8,6 +8,18 @@ What changed and when. Changes that can break an existing integration are marked
 
 ### API changes
 
+#### 18 December 2026 · 1 new · 2 changed
+
+#### New
+
+- GET `/epost/deliveries/{internal-tracking-id}/confirmation` — Create a confirmation PDF for one message and business status.
+
+#### Changed
+
+- POST `/epost/signing/processes` — request body changed
+
+- PATCH `/epost/signing/processes/{processId}/participants/{participantId}` — request body changed
+
 #### 23 November 2026 · 1 changed
 
 #### Changed
@@ -211,6 +223,16 @@ POST `/epost/preview/delivery-channels` — response body now documented for 401
 - POST `/epost/v2/single-file-deliveries` — [FOR TRYING OUT IN STOPLIGHT] Creates a single document delivery.
 
 ### Preview builds
+
+#### Preview, tenth build · Creating an API key, iLetter changes
+
+Additions from the ePost developer portal and changes from the current API specification:
+
+- **Creating an API key.** Authentication now explains where to create a key, which roles to give it, and what happens when a request carries both headers. A few operations need a role that no API key can carry.
+
+- **iLetter: `confidentialResponses` is no longer part of the API.** The field was removed from the specification, and this page no longer describes it.
+
+- **iLetter: `responseDeadline` is checked more strictly.** A value in the past or without a UTC offset now rejects the whole request with HTTP 400. The reference lists the accepted values and the error codes.
 
 #### Preview, ninth build · Production onboarding, test channels, iLetter files
 

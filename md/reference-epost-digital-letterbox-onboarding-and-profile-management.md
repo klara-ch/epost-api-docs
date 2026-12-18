@@ -14,7 +14,7 @@ Generate a link or QR code on which interacted/scanned, the actions defined in t
 
 | Name | In | Required | Type | Description |
 |---|---|---|---|---|
-| `encrypt-token` | query | no | boolean | Indicate that if the encryption is required for the token part of the response URL. Should be true when the token payload contains recipient's credentials. |
+| `encrypt-token` | query | no | boolean | Ignored: the token part of the response URL is always encrypted. Deprecated: this parameter will be removed. |
 
 **Request body** (`application/json`, required)
 

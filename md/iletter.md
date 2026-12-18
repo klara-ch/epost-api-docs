@@ -22,7 +22,7 @@ An iLetter is an interactive letter. You design it once as a Template in Studio 
 
 5. **Send** with `POST /epost/v2/deliveries` or `POST /epost/v2/synchronous-deliveries`, as for any other document.
 
-Two optional fields shape how answers are collected: `confidentialResponses` keeps answers apart from who gave them, and `responseDeadline` tells recipients by when to answer.
+The optional field `responseDeadline` tells recipients by when to answer. Which values it accepts is described in the reference.
 
 ### URL parameters and placeholders
 

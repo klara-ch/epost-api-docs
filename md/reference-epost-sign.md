@@ -269,6 +269,7 @@ ADMIN-only update of a single participant. Callable by the process creator or by
 | `sequenceIndex` | integer (int32) | no | 1-based order of this participant when the process runs in `SEQUENTIAL` mode. Ignored in `PARALLEL` mode. Omit to keep the current value. |
 | `signatureFields` | array | no | Signature field positions for this participant. When supplied, replaces the current fields as a whole; empty list = SwissSign default placement. Omit to keep the current value. |
 | `status` | object | no | Only `REMOVED` is accepted — removes the participant from the process. Any other value results in HTTP 400. Only reachable while the participant is `PENDING` or `FORCED_ONBOARDING`. One of `PENDING`, `FORCED_ONBOARDING`, `SIGNED`, `REJECTED`, `EXPIRED`, `REMOVED`, `NOT_REQUIRED`, `FULFILLED_BY_OTHER`. |
+| `senderUserId` | string | no | Sets or changes your own reference for this participant. Omit to keep the current value. |
 
 **Responses**
 

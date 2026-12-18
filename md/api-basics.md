@@ -24,12 +24,12 @@ Two prefixes are in use. `/epost/v2` holds deliveries, identity matching and the
 
 | Verb | Used for | Endpoints |
 |---|---|---|
-| GET | Retrieving resources | 24 |
+| GET | Retrieving resources | 25 |
 | POST | Creating resources, and some actions such as `/send` | 19 |
 | DELETE | Removing a resource | 2 |
 | PATCH | Partial updates | 3 |
 
-48 endpoints in total, which is the same number as in the reference below and in the downloadable specification.
+49 endpoints in total, which is the same number as in the reference below and in the downloadable specification.
 
 ### Headers
 
@@ -58,9 +58,9 @@ Ask for what the endpoint returns. `Accept: application/json` is correct almost 
 
 | Media type | Endpoints | Which ones |
 |---|---|---|
-| `application/json` | 48 | every endpoint that has one |
+| `application/json` | 49 | every endpoint that has one |
 | `application/octet-stream` | 2 | `GET /epost/v2/iletters/{iletter-id}/response-files/{response-file-id}/content` `GET /epost/v2/letters/{letter-id}/thumbnail` |
+| `application/pdf` | 2 | `GET /epost/deliveries/{internal-tracking-id}/confirmation` `GET /epost/signing/processes/{processId}/document` |
 | `application/octet-stream, application/json` | 1 | `GET /epost/v2/letters/{letter-id}/content` |
-| `application/pdf` | 1 | `GET /epost/signing/processes/{processId}/document` |
 | `image/png, application/json` | 1 | `POST /epost/onboarding` |
 | `text/html;charset=UTF-8, application/json` | 1 | `POST /epost/onboarding` |

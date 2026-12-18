@@ -348,6 +348,192 @@
         }
       }
     },
+    "/epost/deliveries/{internal-tracking-id}/confirmation": {
+      "get": {
+        "tags": [
+          "ePost Communication Platform Monitoring"
+        ],
+        "summary": "Create a confirmation PDF for one message and business status.",
+        "description": "Creates a signed confirmation PDF for one message (one recipient of a delivery) and one business status, in the requested language.<br/><br/><strong>Who may call it.</strong> Two roles may call this endpoint. The role is determined from the access token; there is no role parameter. <em>Sender</em>, the primary use: the sender of the message may request the confirmation for any business status the message has reached, with the internalTrackingId from GET /epost/deliveries/monitoring. <em>Recipient</em>: the recipient of a digital letter addressed to them may request only businessStatus=ACCEPTED, with the internalTrackingId from GET /epost/v2/letters. Every other business status is reserved for the sender and is rejected (confirmation.not_open_to_recipient). The acceptance confirmation (businessStatus=ACCEPTED) certifies the date and time at which ePost accepted the shipment, not the delivery date. For now, ACCEPTED is the only confirmation open to the recipient.<br/><br/><strong>Without businessStatus.</strong> businessStatus is optional. Without businessStatus, the sender gets the confirmation for the latest business status the message has reached that its channel and digitalDeliveryVariant include (see the table below), for example DELIVERED for a DIGITAL STANDARD message that later became NOT_CALLED_BY_RECIPIENT, or DELIVERED when the message later became UNDELIVERABLE. When the channel and digitalDeliveryVariant include no confirmation at all (for example DIGITAL NO_CONFIRMATION, or EMAIL), the request is refused with confirmation.not_included_in_variant or confirmation.not_defined. Without businessStatus, the recipient gets the acceptance confirmation (ACCEPTED).<br/><br/><strong>Two steps.</strong> 1. Call GET /epost/deliveries/monitoring. Each row carries internalTrackingId, channel, detail.documentMetadata.digitalAdditionalInfo.digitalDeliveryVariant (omitted means STANDARD) and businessStatusHistory, the business statuses this message has reached. 2. Call this endpoint with that internalTrackingId, the language of the PDF and, optionally, the businessStatus the confirmation is for. Everything except the language comes from the monitoring row. A recipient takes internalTrackingId from GET /epost/v2/letters instead and requests businessStatus=ACCEPTED or omits it.<br/><br/><strong>Which confirmations exist.</strong><table><tr><th>businessStatus</th><th>DIGITAL NO_CONFIRMATION</th><th>DIGITAL STANDARD</th><th>DIGITAL TRACKED</th><th>DIGITAL REGISTERED</th><th>PHYSICAL</th></tr><tr><td>ACCEPTED, DELIVERED</td><td>not included</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr><tr><td>CALLED_BY_RECIPIENT, NOT_CALLED_BY_RECIPIENT</td><td>not included</td><td>not included</td><td>yes</td><td>yes</td><td>none</td></tr><tr><td>ACCEPTED_BY_RECIPIENT, REJECTED_BY_RECIPIENT</td><td>not included</td><td>not included</td><td>not included</td><td>yes</td><td>none</td></tr></table>Every other channel: none. <em>not included</em>: the digitalDeliveryVariant of the message does not include this confirmation; a higher digitalDeliveryVariant includes it (confirmation.not_included_in_variant). <em>none</em>: no confirmation exists for this combination (confirmation.not_defined). A confirmation can be created only after the message has reached the business status (confirmation.business_status_not_reached). A combination marked <em>not included</em> or <em>none</em> is refused with its own code, also before the message has reached the business status.<br/><br/><strong>On demand.</strong> A confirmation is generated each time this endpoint is called and is not stored. The underlying audit record remains available well beyond 90 days, so a confirmation can be requested at any later time. Do not generate confirmations routinely for every delivery; request one only when the document is actually needed.",
+        "operationId": "createDeliveryConfirmation",
+        "parameters": [
+          {
+            "name": "internal-tracking-id",
+            "in": "path",
+            "description": "internalTrackingId of the message: for a sender from GET /epost/deliveries/monitoring, for a recipient from GET /epost/v2/letters.",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "businessStatus",
+            "in": "query",
+            "description": "Optional. The business status the confirmation is for. The message must have reached it. A recipient may request only ACCEPTED. When omitted, the sender gets the latest business status the message has reached that has a confirmation, and the recipient gets ACCEPTED.",
+            "schema": {
+              "enum": [
+                "ACCEPTED",
+                "DELIVERED",
+                "CALLED_BY_RECIPIENT",
+                "NOT_CALLED_BY_RECIPIENT",
+                "ACCEPTED_BY_RECIPIENT",
+                "REJECTED_BY_RECIPIENT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the PDF, not case-sensitive.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "EN",
+                "DE",
+                "FR",
+                "IT"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signed confirmation PDF, shown inline.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data invalid<br/><br/><strong>Error codes</strong> for this response (the <code>code</code> field of the response body):<ul><li><code>request.internal_tracking_id_invalid</code> — internal-tracking-id was not a UUID. Take the value from internalTrackingId of GET /epost/deliveries/monitoring, or from internalTrackingId of GET /epost/v2/letters.</li><li><code>request.business_status_invalid</code> — businessStatus was not one of ACCEPTED, DELIVERED, CALLED_BY_RECIPIENT, NOT_CALLED_BY_RECIPIENT, ACCEPTED_BY_RECIPIENT, REJECTED_BY_RECIPIENT.</li><li><code>request.language_invalid</code> — language was missing or not one of EN, DE, FR, IT.</li></ul>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "x-error-codes": [
+              {
+                "code": "request.internal_tracking_id_invalid",
+                "meaning": "internal-tracking-id was not a UUID. Take the value from internalTrackingId of GET /epost/deliveries/monitoring, or from internalTrackingId of GET /epost/v2/letters."
+              },
+              {
+                "code": "request.business_status_invalid",
+                "meaning": "businessStatus was not one of ACCEPTED, DELIVERED, CALLED_BY_RECIPIENT, NOT_CALLED_BY_RECIPIENT, ACCEPTED_BY_RECIPIENT, REJECTED_BY_RECIPIENT."
+              },
+              {
+                "code": "request.language_invalid",
+                "meaning": "language was missing or not one of EN, DE, FR, IT."
+              }
+            ]
+          },
+          "401": {
+            "description": "No Authorization header found or invalid token<br/><br/>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not request this confirmation. This covers a recipient asking for any businessStatus other than ACCEPTED (confirmation.not_open_to_recipient), and a caller without permission for this operation.<br/><br/><strong>Error codes</strong> for this response (the <code>code</code> field of the response body):<ul><li><code>confirmation.not_open_to_recipient</code> — The recipient of a message may request only the ACCEPTED confirmation. Every other business status is reserved for the sender.</li></ul>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "x-error-codes": [
+              {
+                "code": "confirmation.not_open_to_recipient",
+                "meaning": "The recipient of a message may request only the ACCEPTED confirmation. Every other business status is reserved for the sender."
+              }
+            ]
+          },
+          "404": {
+            "description": "No message with this internal-tracking-id exists for the caller.<br/><br/><strong>Error codes</strong> for this response (the <code>code</code> field of the response body):<ul><li><code>confirmation.message_unknown</code> — No message with this internal-tracking-id exists for the caller.</li></ul>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "x-error-codes": [
+              {
+                "code": "confirmation.message_unknown",
+                "meaning": "No message with this internal-tracking-id exists for the caller."
+              }
+            ]
+          },
+          "409": {
+            "description": "The message has not reached the requested business status yet.<br/><br/><strong>Error codes</strong> for this response (the <code>code</code> field of the response body):<ul><li><code>confirmation.business_status_not_reached</code> — The message has not reached the requested business status yet. When known, detail lists the business statuses a confirmation can be created for now.</li></ul>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "x-error-codes": [
+              {
+                "code": "confirmation.business_status_not_reached",
+                "meaning": "The message has not reached the requested business status yet. When known, detail lists the business statuses a confirmation can be created for now."
+              }
+            ]
+          },
+          "422": {
+            "description": "No confirmation can be created for the channel, digitalDeliveryVariant and business status of this message.<br/><br/><strong>Error codes</strong> for this response (the <code>code</code> field of the response body):<ul><li><code>confirmation.not_defined</code> — No confirmation exists for the channel of the message and the requested business status. No digitalDeliveryVariant would produce it.</li><li><code>confirmation.not_included_in_variant</code> — The digitalDeliveryVariant of the message does not include a confirmation for the requested business status. A higher digitalDeliveryVariant includes it.</li></ul>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            },
+            "x-error-codes": [
+              {
+                "code": "confirmation.not_defined",
+                "meaning": "No confirmation exists for the channel of the message and the requested business status. No digitalDeliveryVariant would produce it."
+              },
+              {
+                "code": "confirmation.not_included_in_variant",
+                "meaning": "The digitalDeliveryVariant of the message does not include a confirmation for the requested business status. A higher digitalDeliveryVariant includes it."
+              }
+            ]
+          },
+          "500": {
+            "description": "Something went wrong on our side while processing the request. Please kindly contact our support.<br/><br/>Failures detected by a downstream service carry that service's own <code>code</code>, which this reference does not enumerate, so the <code>code</code> field may hold a value not documented here. Treat an unrecognised code as a generic failure of the status it arrives with, and do not branch on a code this reference does not list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/epost/deliveries/monitoring": {
       "get": {
         "tags": [
@@ -478,11 +664,11 @@
           {
             "name": "encrypt-token",
             "in": "query",
-            "description": "Indicate that if the encryption is required for the token part of the response URL.<br/>Should be true when the token payload contains recipient's credentials.",
+            "description": "Ignored: the token part of the response URL is always encrypted.<br/>Deprecated: this parameter will be removed.",
             "schema": {
-              "default": false,
               "type": "boolean"
-            }
+            },
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1431,7 +1617,7 @@
           }
         ],
         "requestBody": {
-          "description": "Multipart body with exactly two parts: <br/><ul><li><code>file</code> — the PDF to be signed (<code>application/pdf</code>). Exactly ONE file per process. Size limit: <strong>200 MB</strong> per document. Requests advertising a larger <code>Content-Length</code> are rejected with HTTP 413 (<code>SIGNING_UPLOAD_TOO_LARGE</code>) before the body is buffered; missing / malformed <code>Content-Length</code> is rejected with HTTP 411 (<code>SIGNING_CONTENT_LENGTH_REQUIRED</code>).</li><li><code>metadata</code> — <code>application/json</code> body of type <code>SigningProcessCreateRequest</code>.</li></ul><br/><strong>How to fill <code>metadata</code></strong>:<br/><ul><li><code>title</code> (required, ≤ 255) — shown in the list and the signing room.</li><li><code>description</code> (optional, ≤ 2000).</li><li><code>signatureType</code> (required) — one of <code>SES</code>, <code>AES</code>, <code>QES</code>. Locked after creation.</li><li><code>participants</code> (required, ≥ 1) — must contain at least one <code>ADMIN</code>, at least one <code>SIGNER</code>, AND at least one <code>RECEIVER</code> (the signed document is delivered strictly to <code>RECEIVER</code> participants; a request without one is rejected with HTTP 422). See <code>ParticipantInput</code>.</li><li><code>mode</code> (optional, default <code>PARALLEL</code>) — locked after creation.</li><li><code>deadline</code> (required, ISO date).</li><li><code>documentHandling</code> (optional) — <code>allowPrint</code> / <code>allowSave</code> both default to <code>false</code>.</li><li><code>forceOnboarding</code> (required) — only effective when the participant credential is an email address.</li><li><code>billToCompanyTenantId</code> (optional) — retrieve eligible values via <code>GET /signing/billing-companies</code>. Requires the <code>DOCUMENT_SIGN_BILLING</code> company role on the referenced company.</li></ul>",
+          "description": "Multipart body with exactly two parts: <br/><ul><li><code>file</code> — the PDF to be signed (<code>application/pdf</code>). Exactly ONE file per process. Size limit: <strong>200 MB</strong> per document. Requests advertising a larger <code>Content-Length</code> are rejected with HTTP 413 (<code>SIGNING_UPLOAD_TOO_LARGE</code>) before the body is buffered; missing / malformed <code>Content-Length</code> is rejected with HTTP 411 (<code>SIGNING_CONTENT_LENGTH_REQUIRED</code>).</li><li><code>metadata</code> — <code>application/json</code> body of type <code>SigningProcessCreateRequest</code>.</li></ul><br/><strong>How to fill <code>metadata</code></strong>:<br/><ul><li><code>title</code> (required, ≤ 255) — shown in the list and the signing room.</li><li><code>description</code> (optional, ≤ 2000).</li><li><code>signatureType</code> (required) — one of <code>SES</code>, <code>AES</code>, <code>QES</code>. Locked after creation.</li><li><code>participants</code> (required, ≥ 1) — must contain at least one <code>ADMIN</code>, at least one <code>SIGNER</code>, AND at least one <code>RECEIVER</code> (the signed document is delivered strictly to <code>RECEIVER</code> participants; a request without one is rejected with HTTP 422). See <code>ParticipantInput</code>.</li><li><code>mode</code> (optional, default <code>PARALLEL</code>) — locked after creation.</li><li><code>deadline</code> (required, ISO date).</li><li><code>documentHandling</code> (optional) — <code>allowPrint</code> / <code>allowSave</code> both default to <code>false</code>.</li><li><code>forceOnboarding</code> (required) — only effective when the participant credential is an email address.</li><li><code>billToCompanyTenantId</code> (optional) — retrieve eligible values via <code>GET /signing/billing-companies</code>. Requires the <code>DOCUMENT_SIGN_BILLING</code> company role on the referenced company.</li><li><code>senderCaseId</code> (optional, ≤ 255) — your own case reference; returned on the signed document delivered to the <code>RECEIVER</code>s. Each participant can carry its own <code>senderUserId</code> (optional, ≤ 255) the same way.</li></ul>",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -6215,12 +6401,8 @@
             "maxLength": 128,
             "type": "string"
           },
-          "confidentialResponses": {
-            "description": "Whether the iLetter collects confidential responses: answers are not shown to the sender together with who gave them. Defaults to not confidential when absent.",
-            "type": "boolean"
-          },
           "responseDeadline": {
-            "description": "Date and time by which recipients are asked to answer, as an ISO-8601 instant with UTC offset, for example 2026-10-31T21:59:59Z. Passed on exactly as supplied. Absent means no deadline.",
+            "description": "Date and time by which recipients are asked to answer, as an ISO-8601 instant with UTC offset, for example 2030-06-30T21:59:00Z (23:59 Swiss summer time). The value must lie in the future. A value without offset, a date only, or an instant in the past rejects the whole request with HTTP 400 and error code ILETTER_RESPONSE_DEADLINE_INVALID_FORMAT or ILETTER_RESPONSE_DEADLINE_IN_PAST. The value is returned exactly as supplied. Absent means no deadline. Applies only when this delivery creates a new iLetter from templateId; a delivery whose batchId matches an existing iLetter leaves its deadline unchanged. Checked only on iLetter documents; ignored on other documents.",
             "type": "string"
           },
           "parameters": {
@@ -6453,6 +6635,11 @@
             "description": "Letter is registered or not",
             "type": "boolean",
             "example": "true/false"
+          },
+          "internalTrackingId": {
+            "description": "Identifies this letter, that is, this recipient of the delivery. Pass it as internal-tracking-id to GET /epost/deliveries/{internal-tracking-id}/confirmation to get the confirmation PDF for this letter. Null when the letter has no tracking ID, for example a document that was uploaded directly instead of delivered.",
+            "type": "string",
+            "example": "805ed978-716d-45a4-a4ac-df4363139832"
           }
         }
       },
@@ -6794,6 +6981,12 @@
             "example": "5f4dcc3b5aa765d61d8327deb882cf99",
             "nullable": true
           },
+          "senderUserId": {
+            "description": "Your reference for this participant; returned to the submitter only.",
+            "type": "string",
+            "example": "user-42",
+            "nullable": true
+          },
           "signedByUserEmail": {
             "description": "Email of the ePost account in whose name the signature was made (account owner). <code>null</code> before signing.",
             "type": "string",
@@ -7040,6 +7233,12 @@
             ],
             "type": "object",
             "example": "REMOVED"
+          },
+          "senderUserId": {
+            "description": "Sets or changes your own reference for this participant. Omit to keep the current value.",
+            "maxLength": 255,
+            "type": "string",
+            "example": "user-42"
           }
         }
       },
@@ -7832,6 +8031,10 @@
               "$ref": "#/components/schemas/BusinessStatusHistory"
             }
           },
+          "internalTrackingId": {
+            "description": "Identifies this message, that is, this recipient of the delivery. Pass it as internal-tracking-id to GET /epost/deliveries/{internal-tracking-id}/confirmation to create a confirmation PDF.",
+            "type": "string"
+          },
           "effectiveILetterParameters": {
             "description": "The iLetter parameter key-value pairs actually used for this recipient: the recipient's own override where the sender supplied one, the document's value otherwise. Absent when the delivery carried no iLetter parameters.",
             "type": "array",
@@ -8141,6 +8344,12 @@
                   "example": "5f4dcc3b5aa765d61d8327deb882cf99",
                   "nullable": true
                 },
+                "senderUserId": {
+                  "description": "Your reference for this participant; returned to the submitter only.",
+                  "type": "string",
+                  "example": "user-42",
+                  "nullable": true
+                },
                 "signedByUserEmail": {
                   "description": "Email of the ePost account in whose name the signature was made (account owner). <code>null</code> before signing.",
                   "type": "string",
@@ -8209,6 +8418,12 @@
             "description": "When the process/document will be finally deleted. Retention per CISO: open + signed documents 90 days; cancelled/deactivated processes 30 days; audit/process metadata 12 months.",
             "type": "string",
             "example": "2026-12-04T09:15:30Z",
+            "nullable": true
+          },
+          "senderCaseId": {
+            "description": "Your case reference from create; returned to the submitter only.",
+            "type": "string",
+            "example": "case-2026-0815",
             "nullable": true
           }
         }
@@ -8295,6 +8510,12 @@
                   "description": "Creation timestamp (ISO 8601).",
                   "type": "string",
                   "example": "2026-08-13T09:15:30Z"
+                },
+                "senderCaseId": {
+                  "description": "Your case reference from create; returned to the submitter only.",
+                  "type": "string",
+                  "example": "case-2026-0815",
+                  "nullable": true
                 }
               }
             }
@@ -8385,7 +8606,8 @@
                       ]
                     },
                     "senderUserId": {
-                      "description": "Optional sender-user reference forwarded to the signing room and to the audit log.",
+                      "description": "Optional. Your own reference for this participant. Returned on the signed document delivered to this participant as <code>RECEIVER</code>, and visible to the submitter only.",
+                      "maxLength": 255,
                       "type": "string",
                       "example": "user-42"
                     },
@@ -8605,6 +8827,12 @@
                 "description": "Optional company tenant id to bill this signing to (\"send for a company\"). The acting user must hold the <code>DOCUMENT_SIGN_BILLING</code> company role in the KLARA web client role system on the referenced company; otherwise the request is rejected with 403. Retrieve eligible companies via <code>GET /signing/billing-companies</code>. The acting user/tenant remains the sender; the company only takes over billing.",
                 "type": "string",
                 "example": "c60d31fa-f335-4957-872a-90b035632081"
+              },
+              "senderCaseId": {
+                "description": "Optional. Your own case reference for the whole process. Returned on the signed (or partially signed) document delivered to the <code>RECEIVER</code>s, and visible to the submitter only.",
+                "maxLength": 255,
+                "type": "string",
+                "example": "case-2026-0815"
               }
             }
           }

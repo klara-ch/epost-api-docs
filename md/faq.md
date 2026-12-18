@@ -8,7 +8,7 @@ Straight answers, including where the API cannot help you yet.
 
 ### Which authentication method should I use?
 
-An API key for server-to-server integrations, generated in the ePost interface. The token flow when you act for a signed-in user. Every endpoint that requires authentication accepts either. SwissID is not supported for the API.
+An API key for server-to-server integrations, see [Creating an API key](https://developer.klara.ch/epost-preview/#api-key). The token flow when you act for a signed-in user, and for the few operations that need a role no API key can carry. SwissID is not supported for the API.
 
 ### How do I find out what a delivery costs before sending it?
 

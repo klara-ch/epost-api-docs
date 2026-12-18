@@ -4,7 +4,7 @@ Part of the ePost API documentation. Canonical page: https://developer.klara.ch/
 
 ## Limits and rate limiting
 
-The API enforces a rate limit. When you exceed it, the response is `429 API rate limit exceeded`. It is declared on 39 of the 48 endpoints.
+The API enforces a rate limit. When you exceed it, the response is `429 API rate limit exceeded`. It is declared on 39 of the 49 endpoints.
 
 > **Warning: The limit is not published yet**
 >
@@ -64,11 +64,12 @@ All size figures are decimal, not binary. One kilobyte is 103 bytes, one megabyt
 
 #### Filtering by field
 
-11 endpoints narrow the result by a field value, 24 parameters in total. Filtering is not searching: you have to know the value you are filtering on.
+12 endpoints narrow the result by a field value, 26 parameters in total. Filtering is not searching: you have to know the value you are filtering on.
 
 | Endpoint | Parameters |
 |---|---|
 | GET `/epost/deliveries/monitoring` | `delivery-id` |
+| GET `/epost/deliveries/{internal-tracking-id}/confirmation` | `businessStatus`, `language` |
 | POST `/epost/preview/delivery-channels` | `preview-option` |
 | POST `/epost/preview/delivery-prices` | `preview-option` |
 | GET `/epost/signing/processes` | `status` |

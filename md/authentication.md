@@ -11,7 +11,25 @@ The API accepts two mechanisms, and every endpoint that requires authentication 
 | `apiKeyAuth` | Header `X-API-KEY` | Server-to-server integrations. Generate the key in the ePost interface |
 | `bearerAuth` | Header `Authorization: Bearer <JWT>` | Flows that act for a signed-in user |
 
-SwissID is not supported for API authentication.
+SwissID is not supported for API authentication. A few operations need a role that no API key can carry. For these, use the token flow.
+
+### Creating an API key
+
+Use an API key for every server-to-server integration. No personal password has to be stored on a server, the key carries only the roles you give it, and you can create and remove a key for each system on its own.
+
+You need a company account on `app.epost.ch` with a verified postal address, and a user in it who may manage API keys (administrator).
+
+1. Log in to `app.epost.ch` and select your company account.
+
+2. Open the user menu and go to **Public API key management**.
+
+3. Click **Add new API Key** and enter a name, for example the name of the system that will use it. The name appears in the change history of the data the key modifies.
+
+4. Select only the roles your integration uses: **ePost Letterbox** to fetch and manage letters in the Digital Letterbox, **SmartSend** to send letters.
+
+5. Save and copy the key. Store it like a password, for example in a secrets vault, and never in source code, emails or tickets. If someone else may know it, delete it and create a new one.
+
+Send the key in the `X-API-KEY` header of every request, no token call is needed. If a request carries both `X-API-KEY` and `Authorization`, the API key is used. `401` with the code `auth.credentials_missing` means that neither header was sent, `403` that the key lacks the role the operation needs.
 
 ### Token flow
 
